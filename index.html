@@ -12,14 +12,62 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
+  <style>
+    [hidden] { display: none !important; }
+    .auth-screen { min-height: 100dvh; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); background: #f7f5ef; }
+    .auth-card { width: min(100%, 420px); background: #fff; border: 1px solid rgba(25, 38, 30, .1); border-radius: 24px; padding: 26px; box-shadow: 0 18px 45px rgba(25, 38, 30, .1); }
+    .auth-card h1 { margin: 6px 0 8px; }
+    .auth-card p { line-height: 1.5; }
+    .auth-form { display: grid; gap: 14px; margin-top: 22px; }
+    .auth-form label { display: grid; gap: 6px; font-weight: 700; }
+    .auth-form input { min-height: 48px; border: 1px solid #d7d9d4; border-radius: 14px; padding: 0 14px; font: inherit; }
+    .auth-message { margin-top: 14px; padding: 12px; border-radius: 12px; background: #eef6ee; }
+    .auth-message.error { background: #fff0ed; color: #8b2e20; }
+    .auth-link { margin-top: 12px; border: 0; background: transparent; text-decoration: underline; font: inherit; color: inherit; }
+    .sync-status { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .78rem; color: #526057; }
+    .sync-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #6b766f; }
+    .sync-status[data-status="online"]::before { background: #2f8f52; }
+    .sync-status[data-status="syncing"]::before { background: #d48b22; }
+    .sync-status[data-status="offline"]::before,
+    .sync-status[data-status="error"]::before { background: #c14f3d; }
+    .settings-meta { display: grid; gap: 4px; margin: 12px 0; }
+    .settings-meta span { overflow-wrap: anywhere; }
+    .notice-card { border-color: #e5b867; background: #fffaf0; }
+  </style>
   <title>La mia scorta</title>
 </head>
 <body>
-  <div class="app-shell">
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <p class="eyebrow">Scorte condivise</p>
+      <h1>La mia scorta</h1>
+      <p>Accedi con l’account autorizzato per vedere la dispensa, il freezer e la lista della spesa della tua famiglia.</p>
+      <form id="loginForm" class="auth-form">
+        <label>Email<input id="loginEmail" type="email" inputmode="email" autocomplete="username" required /></label>
+        <label>Password<input id="loginPassword" type="password" autocomplete="current-password" required /></label>
+        <button id="loginButton" class="primary-button full-width" type="submit">Accedi</button>
+      </form>
+      <button id="forgotPasswordButton" class="auth-link" type="button">Password dimenticata?</button>
+      <div id="configHelp" class="auth-message error" hidden>Apri <strong>supabase-config.js</strong> e inserisci Project URL e Publishable key. Non usare mai la chiave <strong>service_role</strong>.</div>
+      <div id="authMessage" class="auth-message" role="status" aria-live="polite" hidden></div>
+    </div>
+  </section>
+
+  <section id="noFamilyScreen" class="auth-screen" hidden>
+    <div class="auth-card">
+      <p class="eyebrow">Account non collegato</p>
+      <h1>Manca la famiglia</h1>
+      <p>L’account <strong id="noFamilyEmail"></strong> è valido, ma non è ancora presente in <code>membri_famiglia</code>. Segui il passaggio “Aggiungere un altro iPhone” nel file README.</p>
+      <button id="noFamilyLogoutButton" class="secondary-button" type="button">Esci</button>
+    </div>
+  </section>
+
+  <div id="appShell" class="app-shell" hidden>
     <header class="topbar">
       <div>
         <p class="eyebrow" id="todayLabel"></p>
         <h1>La mia scorta</h1>
+        <div><span id="familyLabel"></span> · <span id="syncStatus" class="sync-status" data-status="syncing">Connessione…</span></div>
       </div>
       <button id="voiceButton" class="icon-button voice-button" aria-label="Comando vocale" title="Comando vocale">
         <span aria-hidden="true">◉</span>
@@ -121,8 +169,30 @@
         </div>
 
         <div class="settings-card">
+          <h3>Account e sincronizzazione</h3>
+          <div class="settings-meta">
+            <span><strong>Account:</strong> <span id="accountEmail"></span></span>
+            <span><strong>Famiglia:</strong> <span id="accountFamily"></span></span>
+          </div>
+          <div class="settings-actions">
+            <button id="refreshButton" class="secondary-button">Aggiorna ora</button>
+            <button id="logoutButton" class="secondary-button">Esci</button>
+          </div>
+        </div>
+
+        <div id="legacyImportCard" class="settings-card notice-card" hidden>
+          <h3>Dati locali trovati</h3>
+          <p id="legacySummary"></p>
+          <p>I dati originali restano sul dispositivo. Esporta prima una copia, poi importali nel database condiviso: saranno uniti senza cancellare ciò che è già online.</p>
+          <div class="settings-actions">
+            <button id="exportLegacyButton" class="secondary-button">Salva copia locale</button>
+            <button id="importLegacyButton" class="primary-button">Importa e unisci</button>
+          </div>
+        </div>
+
+        <div class="settings-card">
           <h3>Backup dei dati</h3>
-          <p>Esporta una copia di scorte e lista della spesa, oppure ripristinala su questo dispositivo.</p>
+          <p>Esporta una copia di scorte e lista condivise, oppure unisci un backup al database senza cancellare i dati esistenti.</p>
           <div class="settings-actions">
             <button id="exportButton" class="secondary-button">Esporta backup</button>
             <label class="secondary-button file-label">Importa backup<input id="importInput" type="file" accept="application/json" /></label>
@@ -139,9 +209,9 @@
         </div>
 
         <div class="settings-card danger-card">
-          <h3>Elimina tutti i dati</h3>
-          <p>Questa operazione cancella inventario e lista memorizzati su questo dispositivo.</p>
-          <button id="resetButton" class="danger-button">Azzera l’app</button>
+          <h3>Elimina tutti i dati condivisi</h3>
+          <p>Questa operazione cancella inventario e lista della spesa per tutti i dispositivi della famiglia.</p>
+          <button id="resetButton" class="danger-button">Azzera dati condivisi</button>
         </div>
       </section>
     </main>
