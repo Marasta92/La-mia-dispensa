@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F7F5EF" />
+  <meta name="description" content="Gestisci dispensa, freezer e lista della spesa dal tuo iPhone." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="La mia scorta" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>La mia scorta</title>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow" id="todayLabel"></p>
+        <h1>La mia scorta</h1>
+      </div>
+      <button id="voiceButton" class="icon-button voice-button" aria-label="Comando vocale" title="Comando vocale">
+        <span aria-hidden="true">◉</span>
+      </button>
+    </header>
+
+    <main id="mainContent">
+      <section id="view-home" class="view active" aria-labelledby="homeTitle">
+        <div class="hero-card">
+          <div>
+            <p class="hero-kicker">Tutto sotto controllo</p>
+            <h2 id="homeTitle">Cosa hai già in casa?</h2>
+            <p class="hero-copy">Scansiona, organizza e prepara la spesa senza doppioni.</p>
+          </div>
+          <button class="primary-button" data-action="open-add">
+            <span aria-hidden="true">＋</span> Aggiungi prodotto
+          </button>
+        </div>
+
+        <div class="stats-grid" aria-label="Riepilogo scorte">
+          <button class="stat-card pantry" data-go="inventory" data-location="pantry">
+            <span class="stat-icon" aria-hidden="true">▦</span>
+            <span class="stat-label">Dispensa</span>
+            <strong id="pantryCount">0</strong>
+            <span class="stat-note">prodotti</span>
+          </button>
+          <button class="stat-card freezer" data-go="inventory" data-location="freezer">
+            <span class="stat-icon" aria-hidden="true">❄</span>
+            <span class="stat-label">Freezer</span>
+            <strong id="freezerCount">0</strong>
+            <span class="stat-note">prodotti</span>
+          </button>
+          <button class="stat-card shopping" data-go="shopping">
+            <span class="stat-icon" aria-hidden="true">✓</span>
+            <span class="stat-label">Da comprare</span>
+            <strong id="shoppingCount">0</strong>
+            <span class="stat-note">voci</span>
+          </button>
+        </div>
+
+        <section class="section-block" aria-labelledby="recentTitle">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Aggiornamenti</p>
+              <h2 id="recentTitle">Aggiunti di recente</h2>
+            </div>
+            <button class="text-button" data-go="inventory">Vedi tutto</button>
+          </div>
+          <div id="recentItems" class="product-list"></div>
+        </section>
+      </section>
+
+      <section id="view-inventory" class="view" aria-labelledby="inventoryTitle">
+        <div class="section-heading inventory-heading">
+          <div>
+            <p class="eyebrow">Le tue scorte</p>
+            <h2 id="inventoryTitle">Inventario</h2>
+          </div>
+          <button class="small-primary" data-action="open-add">＋ Aggiungi</button>
+        </div>
+
+        <label class="search-field">
+          <span aria-hidden="true">⌕</span>
+          <input id="inventorySearch" type="search" placeholder="Cerca un prodotto" autocomplete="off" />
+        </label>
+
+        <div class="segmented" role="tablist" aria-label="Filtra inventario">
+          <button class="segment active" data-filter="all" role="tab" aria-selected="true">Tutto</button>
+          <button class="segment" data-filter="pantry" role="tab" aria-selected="false">Dispensa</button>
+          <button class="segment" data-filter="freezer" role="tab" aria-selected="false">Freezer</button>
+        </div>
+
+        <div id="inventoryList" class="product-list inventory-list"></div>
+      </section>
+
+      <section id="view-shopping" class="view" aria-labelledby="shoppingTitle">
+        <div class="section-heading inventory-heading">
+          <div>
+            <p class="eyebrow">Compra solo ciò che serve</p>
+            <h2 id="shoppingTitle">Lista della spesa</h2>
+          </div>
+          <button id="shoppingVoiceButton" class="small-secondary" aria-label="Aggiungi con la voce">◉ Voce</button>
+        </div>
+
+        <form id="shoppingForm" class="shopping-form">
+          <input id="shoppingInput" type="text" placeholder="Es. pane, latte, pasta…" autocomplete="off" required />
+          <button type="submit" class="add-round" aria-label="Aggiungi alla lista">＋</button>
+        </form>
+        <div id="stockAlert" class="stock-alert" role="status" hidden></div>
+        <div id="shoppingList" class="shopping-list"></div>
+      </section>
+
+      <section id="view-settings" class="view" aria-labelledby="settingsTitle">
+        <div class="section-heading inventory-heading">
+          <div>
+            <p class="eyebrow">Preferenze e sicurezza</p>
+            <h2 id="settingsTitle">Impostazioni</h2>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Backup dei dati</h3>
+          <p>Esporta una copia di scorte e lista della spesa, oppure ripristinala su questo dispositivo.</p>
+          <div class="settings-actions">
+            <button id="exportButton" class="secondary-button">Esporta backup</button>
+            <label class="secondary-button file-label">Importa backup<input id="importInput" type="file" accept="application/json" /></label>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>Installazione su iPhone</h3>
+          <ol>
+            <li>Apri questa app in Safari.</li>
+            <li>Tocca <strong>Condividi</strong>.</li>
+            <li>Scegli <strong>Aggiungi alla schermata Home</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="settings-card danger-card">
+          <h3>Elimina tutti i dati</h3>
+          <p>Questa operazione cancella inventario e lista memorizzati su questo dispositivo.</p>
+          <button id="resetButton" class="danger-button">Azzera l’app</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigazione principale">
+      <button class="nav-item active" data-go="home" aria-current="page"><span aria-hidden="true">⌂</span><small>Home</small></button>
+      <button class="nav-item" data-go="inventory"><span aria-hidden="true">▦</span><small>Scorte</small></button>
+      <button class="nav-add" data-action="open-add" aria-label="Aggiungi prodotto">＋</button>
+      <button class="nav-item" data-go="shopping"><span aria-hidden="true">✓</span><small>Spesa</small></button>
+      <button class="nav-item" data-go="settings"><span aria-hidden="true">⚙</span><small>Altro</small></button>
+    </nav>
+  </div>
+
+  <dialog id="productDialog" class="sheet-dialog">
+    <form id="productForm" method="dialog" class="sheet-content">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="eyebrow">Nuova scorta</p>
+          <h2 id="productDialogTitle">Aggiungi prodotto</h2>
+        </div>
+        <button type="button" class="close-button" data-action="close-product" aria-label="Chiudi">×</button>
+      </div>
+
+      <button type="button" id="scanButton" class="scan-card">
+        <span class="scan-icon" aria-hidden="true">▥</span>
+        <span><strong>Scansiona il codice a barre</strong><small>Riconoscimento automatico del prodotto</small></span>
+        <span aria-hidden="true">›</span>
+      </button>
+
+      <div class="divider"><span>oppure inserisci a mano</span></div>
+
+      <input type="hidden" id="productId" />
+      <input type="hidden" id="productBarcode" />
+      <label class="form-field">
+        <span>Nome prodotto</span>
+        <input id="productName" type="text" placeholder="Es. passata di pomodoro" required />
+      </label>
+
+      <div class="form-row">
+        <label class="form-field">
+          <span>Quantità</span>
+          <input id="productQuantity" type="number" min="0.01" step="0.01" value="1" required />
+        </label>
+        <label class="form-field">
+          <span>Unità</span>
+          <select id="productUnit">
+            <option value="pz">pezzi</option>
+            <option value="conf">confezioni</option>
+            <option value="g">grammi</option>
+            <option value="kg">kg</option>
+            <option value="ml">ml</option>
+            <option value="l">litri</option>
+          </select>
+        </label>
+      </div>
+
+      <fieldset class="location-picker">
+        <legend>Dove lo metti?</legend>
+        <label><input type="radio" name="location" value="pantry" checked /><span>▦ Dispensa</span></label>
+        <label><input type="radio" name="location" value="freezer" /><span>❄ Freezer</span></label>
+      </fieldset>
+
+      <label class="form-field">
+        <span>Scadenza <small>(facoltativa)</small></span>
+        <input id="productExpiry" type="date" />
+      </label>
+
+      <button id="saveProductButton" type="submit" class="primary-button full-width">Salva prodotto</button>
+    </form>
+  </dialog>
+
+  <dialog id="scannerDialog" class="scanner-dialog">
+    <div class="scanner-shell">
+      <div class="scanner-header">
+        <button id="closeScannerButton" class="scanner-close" aria-label="Chiudi scanner">×</button>
+        <div>
+          <p>Scansiona prodotto</p>
+          <small>Inquadra il codice a barre</small>
+        </div>
+      </div>
+      <div id="reader" class="reader"></div>
+      <div id="scannerStatus" class="scanner-status" role="status">Avvio fotocamera…</div>
+      <div class="manual-barcode">
+        <label for="manualBarcode">Oppure inserisci il codice</label>
+        <div><input id="manualBarcode" inputmode="numeric" placeholder="8001234567890" /><button id="lookupBarcodeButton">Cerca</button></div>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="confirmDialog" class="confirm-dialog">
+    <div class="confirm-card">
+      <h2 id="confirmTitle">Conferma</h2>
+      <p id="confirmMessage"></p>
+      <div class="confirm-actions">
+        <button id="confirmCancel" class="secondary-button">Annulla</button>
+        <button id="confirmOk" class="danger-button">Conferma</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js'" defer></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

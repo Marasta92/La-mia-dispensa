@@ -1,0 +1,16 @@
+{
+  "name": "La mia scorta — Dispensa e Freezer",
+  "short_name": "La mia scorta",
+  "description": "Gestisci dispensa, freezer e lista della spesa dal tuo iPhone.",
+  "lang": "it-IT",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F5EF",
+  "theme_color": "#F7F5EF",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
